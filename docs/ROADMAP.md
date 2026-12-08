@@ -8,13 +8,13 @@ Status: ☐ todo · ◐ in progress · ☑ done
 |---|---|---|
 | H.1 | MATLAB & toolbox check (all licensed, student, Windows) | ☑ |
 | H.2 | Board profile: STM32F407G-DISC1 (MB997D), STM32CubeIDE 2.3.0, host link = USB CDC on CN5 | ☑ |
-| H.3 | Repository skeleton | ☑ |
+| H.3 | Repository skeleton (github.com/smailCaner/test-engineering-portfolio) | ☑ |
 | H.4 | Test plan & test report templates | ☑ |
 
 ## P1 — STM32F407 ADC characterization (DAC→ADC loopback)
 | Code | Task | Status |
 |---|---|---|
-| P1.1 | Firmware: ADC1+DMA, DAC1+TIM6+DMA, USB CDC, SCPI parser, binary frames + CRC16 | ☐ |
+| P1.1 | Firmware: ADC1+DMA, DAC1+TIM6+DMA, USB CDC, SCPI parser, binary frames + CRC16 | ◐ |
 | P1.2 | `adc_acquire.m`: SCPI control, frame decode, CRC/sequence check, calibration | ☐ |
 | P1.3 | Coherent sampling plan, DAC sine generation, HSE clock accuracy vs. DS3231 SQW (TIM2 input capture) | ☐ |
 | P1.4 | `adc_dynamic_test.m`: FFT → SNR, SINAD, THD, SFDR, ENOB (loopback chain) | ☐ |

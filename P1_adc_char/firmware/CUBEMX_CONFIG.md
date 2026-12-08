@@ -36,7 +36,7 @@ Project name: `P1_adc_char_fw` · Location: `P1_adc_char/firmware/` · Toolchain
 | End of conversion selection | EOC flag at the end of single channel conversion |
 | External trigger | Timer 3 Trigger Out event, Rising edge |
 | Rank 1 | Channel 11, Sampling time 56 cycles |
-| DMA | DMA2 Stream 0, Peripheral→Memory, **Circular**, Half Word / Half Word, memory increment |
+| DMA | DMA2 Stream 0, Peripheral→Memory, Circular in CubeMX — **switched to Normal at runtime by `daq_init()`** (one block per acquisition), Half Word / Half Word |
 
 ## DAC
 | DMA | DMA1 Stream 5, Memory→Peripheral, **Circular**, Half Word / Half Word, memory increment |

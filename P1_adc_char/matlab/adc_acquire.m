@@ -60,8 +60,9 @@ function acq = adc_acquire(dut, n, opts)
             break;
         end
         warning("adc_acquire:retry", ...
-            "Attempt %d failed (status=%g, crc=%d, seq=%d, got=%d/%d)", attempt, ...
-            integ.status, integ.crcErr, integ.seqErr, numel(codes), n);
+            "Attempt %d failed (status=%g, crc=%d, seq=%d, missing frames=[%s], bytes=%d/%d)", ...
+            attempt, integ.status, integ.crcErr, integ.seqErr, num2str(integ.missingSeq), ...
+            integ.bytes, integ.bytesExpected);
         pause(0.1);
         flush(dut.s);
         writeline(dut.s, "*CLS");
@@ -103,62 +104,78 @@ end
 
 % ===========================================================================
 function [codes, I] = read_block(s, n, tout)
+% Phase 1: drain the port into a preallocated buffer as fast as possible.
+% Phase 2: decode and verify offline. Decoding inside the read loop (as in
+% v1) slowed the host reader on the first, JIT-cold call and one whole
+% 1024-byte frame was lost (seq gap, no CRC error) -> keep the reader minimal.
+    nData = ceil(2 * n / 1024);
+    total = 2 * n + 9 * nData + 25;                     % data frames + ACQ_END
+    raw   = zeros(1, total + 4096, 'uint8');
+    got_b = 0;
+    I = struct('frames', 0, 'crcErr', 0, 'seqErr', 0, 'missingSeq', [], 'resyncBytes', 0, ...
+               'bytes', 0, 'bytesExpected', total, 'status', NaN, 'nReported', NaN, 'arr', NaN, ...
+               'framesReported', NaN, 'attempts', 0, 'ok', false, 'transfer_s', NaN);
+
     flush(s, "input");
     writeline(s, sprintf("MEAS:ACQ? %d", n));
-    codes  = zeros(1, n, 'uint16');
-    got    = 0;
-    expSeq = 0;
-    buf    = uint8([]);
-    I = struct('frames', 0, 'crcErr', 0, 'seqErr', 0, 'resyncBytes', 0, 'bytes', 0, ...
-               'status', NaN, 'nReported', NaN, 'arr', NaN, 'framesReported', NaN, ...
-               'attempts', 0, 'ok', false, 'transfer_s', NaN);
     t0 = tic;
-    done = false;
-    while ~done
+    while got_b < total
         nb = s.NumBytesAvailable;
-        if nb == 0
-            if toc(t0) > tout
-                I.status = -1;                                  % host timeout
+        if nb > 0
+            nb = min(nb, numel(raw) - got_b);
+            raw(got_b+1:got_b+nb) = uint8(read(s, nb, "uint8"));
+            got_b = got_b + nb;
+            % error path: firmware sends ACQ_END only (25 bytes, type 2 first)
+            if got_b >= 25 && raw(1) == 165 && raw(2) == 90 && raw(3) == 2
                 break;
             end
-            pause(0.001);
-            continue;
-        end
-        chunk = uint8(read(s, nb, "uint8"));
-        I.bytes = I.bytes + nb;
-        [F, buf, skipped] = frame_decode([buf chunk]);
-        I.resyncBytes = I.resyncBytes + skipped;
-        for k = 1:numel(F)
-            f = F(k);
-            if ~f.crcOk
-                I.crcErr = I.crcErr + 1;
-                continue;
-            end
-            if f.type == 1                                      % FRAME_ADC_DATA
-                if f.seq ~= expSeq
-                    I.seqErr = I.seqErr + 1;
-                end
-                expSeq = mod(f.seq + 1, 65536);
-                v = typecast(f.payload, 'uint16');
-                m = min(numel(v), n - got);
-                codes(got+1:got+m) = v(1:m);
-                got = got + m;
-                I.frames = I.frames + 1;
-            elseif f.type == 2                                  % FRAME_ACQ_END
-                p = double(typecast(f.payload, 'uint32'));
-                I.nReported      = p(1);
-                I.arr            = p(2);
-                I.status         = p(3);
-                I.framesReported = p(4);
-                done = true;
-                break;
-            end
+        elseif toc(t0) > tout
+            I.status = -1;                                  % host timeout
+            break;
+        else
+            pause(0.0005);
         end
     end
     I.transfer_s = toc(t0);
-    codes = codes(1:got);
+    I.bytes = got_b;
+
+    [F, ~, I.resyncBytes] = frame_decode(raw(1:got_b));
+    codes  = zeros(1, n, 'uint16');
+    got    = 0;
+    seen   = false(1, nData);
+    for k = 1:numel(F)
+        f = F(k);
+        if ~f.crcOk
+            I.crcErr = I.crcErr + 1;
+            continue;
+        end
+        if f.type == 1                                      % FRAME_ADC_DATA
+            if f.seq >= nData || seen(f.seq + 1)
+                I.seqErr = I.seqErr + 1;
+                continue;
+            end
+            seen(f.seq + 1) = true;
+            v  = typecast(f.payload, 'uint16');
+            i0 = f.seq * 512;                               % place by sequence number
+            m  = min(numel(v), n - i0);
+            codes(i0+1:i0+m) = v(1:m);
+            got = got + m;
+            I.frames = I.frames + 1;
+        elseif f.type == 2                                  % FRAME_ACQ_END
+            p = double(typecast(f.payload, 'uint32'));
+            I.nReported      = p(1);
+            I.arr            = p(2);
+            I.status         = p(3);
+            I.framesReported = p(4);
+        end
+    end
+    I.missingSeq = find(~seen) - 1;
+    I.seqErr = I.seqErr + numel(I.missingSeq) * (I.status == 0);
+    if got < n
+        codes = codes(1:got);                               % never return holes as zeros
+    end
     I.ok = I.status == 0 && I.crcErr == 0 && I.seqErr == 0 && got == n && ...
-           I.nReported == n && I.framesReported == I.frames;
+           I.nReported == n && I.framesReported == nData;
 end
 
 function cal = resolve_cal(c)

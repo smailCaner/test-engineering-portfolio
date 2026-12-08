@@ -4,7 +4,7 @@
 
 clear; clc;
 PORT  = "COM5";
-NRUNS = 10;
+NRUNS = 50;                 % 50 records = 1.6 M samples -> loss-rate statistics
 N     = 32768;
 
 R = table('Size', [0 4], 'VariableTypes', {'string','string','string','logical'}, ...
@@ -47,8 +47,8 @@ for k = 1:NRUNS
     ok(k) = a.integrity.ok;          mu(k) = mean(double(a.codes));
 end
 sampling = N / first.fs;
-R = add(R, "Runs OK",               sprintf("%d/%d", sum(ok), NRUNS), "10/10", all(ok));
-R = add(R, "Retries needed",        sum(att - 1), "0", all(att == 1));
+R = add(R, "Runs OK",               sprintf("%d/%d", sum(ok), NRUNS), sprintf("%d/%d", NRUNS, NRUNS), all(ok));
+R = add(R, "Retries needed",        sprintf("%d (%d frames sent)", sum(att - 1), NRUNS*ceil(2*N/1024)), "0", all(att == 1));
 R = add(R, "Max time per record",   sprintf("%.0f ms", 1e3*max(t)), sprintf("< %.0f ms", 1e3*(sampling + 0.5)), max(t) < sampling + 0.5);
 R = add(R, "Mean code repeatability", sprintf("%.2f codes (std)", std(mu)), "< 2 codes", std(mu) < 2);
 R = add(R, "Sample rate [S/s]",     sprintf("%.3f", first.fs), "100000.000", abs(first.fs - 100e3) < 1);

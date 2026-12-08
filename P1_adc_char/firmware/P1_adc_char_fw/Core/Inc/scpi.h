@@ -28,6 +28,7 @@
  *  CLK:REF?                      -> ctrl,status,aging,temp_degC_x100
  *  CLK:START / CLK:STOP          start/stop TIM2 period capture of SQW (PA15)
  *  CLK:COUNT?                    -> n_periods,overcaptures,running
+ *  CLK:DIAG?                     -> PA15 level, GPIO/TIM2/NVIC registers, ISR count
  *  CLK:DATA? <start>,<count>     -> up to 20 periods (84 MHz ticks per reference second)
  */
 #ifndef SCPI_H

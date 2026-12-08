@@ -32,7 +32,14 @@ typedef struct
     int32_t temp_c100;     /* DS3231 0x11/0x12, degC x100, 0.25 degC resolution */
 } clkref_status_t;
 
+typedef struct
+{
+    uint32_t pa15_level, moder15, afr15, tim2_en;
+    uint32_t cr1, ccmr1, ccer, dier, sr, cnt, nvic_en, irq_count;
+} clkref_diag_t;
+
 void     clkref_init(void);
+void     clkref_diag(clkref_diag_t *d);
 int      clkref_ref_init(uint8_t *osf_before);  /* enable 1 Hz SQW, clear OSF */
 int      clkref_ref_status(clkref_status_t *st);
 void     clkref_start(void);

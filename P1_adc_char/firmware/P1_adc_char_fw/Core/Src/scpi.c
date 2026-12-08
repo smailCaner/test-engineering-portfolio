@@ -385,6 +385,15 @@ void scpi_execute(char *line)
                       (unsigned long)clkref_overcaptures(), clkref_running());
     }
     else if (strcmp(line, "CLK:DATA?") == 0)      { cmd_clk_data_q(args); }
+    else if (strcmp(line, "CLK:DIAG?") == 0)
+    {
+        clkref_diag_t d;
+        clkref_diag(&d);
+        usb_io_printf("pa15=%lu,moder=%lu,af=%lu,tim2en=%lu,cr1=0x%lX,ccmr1=0x%lX,ccer=0x%lX,"
+                      "dier=0x%lX,sr=0x%lX,cnt=%lu,nvic=%lu,irq=%lu\n",
+                      d.pa15_level, d.moder15, d.afr15, d.tim2_en, d.cr1, d.ccmr1, d.ccer,
+                      d.dier, d.sr, d.cnt, d.nvic_en, d.irq_count);
+    }
     else
     {
         scpi_push_error(-113, "Undefined header");

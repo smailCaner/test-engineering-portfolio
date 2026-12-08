@@ -11,6 +11,11 @@ function dut = dut_open(port, opts)
         opts.Timeout (1,1) double {mustBePositive} = 5
         opts.ExpectedModel (1,1) string = "P1-ADC-DUT"
     end
+    stale = serialportfind;                 % objects left over by a script that errored
+    if ~isempty(stale)
+        fprintf("Releasing %d stale serialport object(s): %s\n", numel(stale), strjoin([stale.Port], ", "));
+        delete(stale);
+    end
     if port == "auto"
         port = find_dut_port(opts.ExpectedModel);
     end

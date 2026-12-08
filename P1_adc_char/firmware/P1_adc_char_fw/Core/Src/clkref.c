@@ -16,6 +16,7 @@ static volatile uint32_t last_cap    = 0;
 static volatile uint32_t have_last   = 0;
 static volatile uint32_t running     = 0;
 static volatile uint32_t overcapture = 0;
+static volatile uint32_t irq_count   = 0;   /* every CC1 event, running or not */
 
 /* ============================== I2C1 =================================== */
 static void delay_us(uint32_t us)
@@ -252,6 +253,7 @@ void TIM2_IRQHandler(void)
     if (TIM2->SR & TIM_SR_CC1IF)
     {
         uint32_t cap = TIM2->CCR1;                /* read clears CC1IF */
+        irq_count++;
         if (TIM2->SR & TIM_SR_CC1OF)
         {
             TIM2->SR = ~TIM_SR_CC1OF;
@@ -291,4 +293,21 @@ uint32_t clkref_overcaptures(void) { return overcapture; }
 uint32_t clkref_period(uint32_t i)
 {
     return (i < n_periods) ? periods[i] : 0u;
+}
+
+/* Snapshot of everything that must be right for the capture to work. */
+void clkref_diag(clkref_diag_t *d)
+{
+    d->pa15_level = (GPIOA->IDR >> 15) & 1u;
+    d->moder15    = (GPIOA->MODER >> 30) & 3u;          /* 2 = alternate function */
+    d->afr15      = (GPIOA->AFR[1] >> 28) & 0xFu;       /* 1 = TIM2_CH1 */
+    d->tim2_en    = (RCC->APB1ENR & RCC_APB1ENR_TIM2EN) ? 1u : 0u;
+    d->cr1        = TIM2->CR1;
+    d->ccmr1      = TIM2->CCMR1;
+    d->ccer       = TIM2->CCER;
+    d->dier       = TIM2->DIER;
+    d->sr         = TIM2->SR;
+    d->cnt        = TIM2->CNT;
+    d->nvic_en    = NVIC_GetEnableIRQ(TIM2_IRQn);
+    d->irq_count  = irq_count;
 }

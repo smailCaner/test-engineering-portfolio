@@ -3,7 +3,7 @@
 % Part B needs the DUT: PA4 -> PC1 jumper, both USB cables connected.
 
 clear; clc;
-PORT  = "COM5";
+PORT  = "auto";
 NRUNS = 50;                 % 50 records = 1.6 M samples -> loss-rate statistics
 N     = 32768;
 

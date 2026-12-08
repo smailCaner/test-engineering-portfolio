@@ -4,7 +4,7 @@
 % Runtime: ~6 minutes (clock measurement 300 s).
 
 clear; clc;
-PORT     = "COM5";
+PORT     = "auto";
 N        = 32768;
 AMP      = 1800;  OFFSET = 2048;
 CLK_SECS = 300;

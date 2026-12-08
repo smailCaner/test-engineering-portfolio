@@ -1,0 +1,26 @@
+# MATLAB
+*.asv
+*.m~
+*.mex*
+slprj/
+codegen/
+resources/project/
+
+# STM32CubeIDE build outputs
+**/firmware/**/Debug/
+**/firmware/**/Release/
+.metadata/
+
+# ESP-IDF / PlatformIO
+**/firmware/**/build/
+**/firmware/**/.pio/
+sdkconfig.old
+
+# Large raw data and temporary report files
+**/data/raw_large/
+**/report/tmp/
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store

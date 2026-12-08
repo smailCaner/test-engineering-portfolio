@@ -6,6 +6,8 @@
  */
 #include "scpi.h"
 #include "daq.h"
+#include "clkref.h"
+#include <stdio.h>
 #include "frame.h"
 #include "usb_io.h"
 #include "fw_version.h"
@@ -220,6 +222,49 @@ static void cmd_vref_q(void)
     usb_io_printf("\n");
 }
 
+static void push_clk_error(int e)
+{
+    switch (e)
+    {
+    case CLKREF_ERR_NACK:    scpi_push_error(-240, "Hardware error; DS3231 NACK (check wiring)"); break;
+    case CLKREF_ERR_TIMEOUT: scpi_push_error(-240, "Hardware error; I2C timeout"); break;
+    case CLKREF_ERR_BUS:     scpi_push_error(-240, "Hardware error; I2C bus error"); break;
+    default:                 scpi_push_error(-240, "Hardware error; I2C busy"); break;
+    }
+}
+
+static void cmd_clk_ref_q(void)
+{
+    clkref_status_t st;
+    int e = clkref_ref_status(&st);
+    if (e)
+    {
+        push_clk_error(e);
+        usb_io_printf("0,0,0,0\n");
+        return;
+    }
+    usb_io_printf("%u,%u,%d,%ld\n", (unsigned)st.ctrl, (unsigned)st.status, (int)st.aging,
+                  (long)st.temp_c100);
+}
+
+/* CLK:DATA? <start>,<count>  -> up to 20 periods, comma separated, one line */
+static void cmd_clk_data_q(const char *args)
+{
+    uint32_t v[2];
+    char line[240];
+    size_t o = 0;
+    if (!need_args(args, v, 2)) { usb_io_printf("\n"); return; }
+    if (v[1] > 20u)             { scpi_push_error(-222, "Data out of range"); usb_io_printf("\n"); return; }
+    uint32_t n = clkref_count();
+    for (uint32_t i = 0; i < v[1] && (v[0] + i) < n; i++)
+    {
+        o += (size_t)snprintf(&line[o], sizeof(line) - o, "%s%lu", (i ? "," : ""),
+                              (unsigned long)clkref_period(v[0] + i));
+    }
+    line[o++] = '\n';
+    (void)usb_io_write((const uint8_t *)line, (uint32_t)o);
+}
+
 static void put_u32le(uint8_t *p, uint32_t v)
 {
     p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24);
@@ -325,6 +370,21 @@ void scpi_execute(char *line)
     else if (strcmp(line, "CONF:DAC?") == 0)      { cmd_dac_q(); }
     else if (strcmp(line, "MEAS:VREF?") == 0)     { cmd_vref_q(); }
     else if (strcmp(line, "MEAS:ACQ?") == 0)      { cmd_acq_q(args); }
+    else if (strcmp(line, "CLK:REF:INIT") == 0)
+    {
+        uint8_t osf = 0;
+        int e = clkref_ref_init(&osf);
+        if (e) { push_clk_error(e); }
+    }
+    else if (strcmp(line, "CLK:REF?") == 0)       { cmd_clk_ref_q(); }
+    else if (strcmp(line, "CLK:START") == 0)      { clkref_start(); }
+    else if (strcmp(line, "CLK:STOP") == 0)       { clkref_stop(); }
+    else if (strcmp(line, "CLK:COUNT?") == 0)
+    {
+        usb_io_printf("%lu,%lu,%d\n", (unsigned long)clkref_count(),
+                      (unsigned long)clkref_overcaptures(), clkref_running());
+    }
+    else if (strcmp(line, "CLK:DATA?") == 0)      { cmd_clk_data_q(args); }
     else
     {
         scpi_push_error(-113, "Undefined header");

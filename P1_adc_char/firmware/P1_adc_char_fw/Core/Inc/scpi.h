@@ -24,6 +24,11 @@
  *  MEAS:VREF?                    -> vdda_V,vrefint_cal,vrefint_raw_mean
  *  MEAS:ACQ? <n>                 acquire n samples (1..32768); BINARY reply:
  *                                ceil(2n/1024) FRAME_ADC_DATA frames + 1 FRAME_ACQ_END
+ *  CLK:REF:INIT                  DS3231: enable 1 Hz SQW, clear OSF
+ *  CLK:REF?                      -> ctrl,status,aging,temp_degC_x100
+ *  CLK:START / CLK:STOP          start/stop TIM2 period capture of SQW (PA15)
+ *  CLK:COUNT?                    -> n_periods,overcaptures,running
+ *  CLK:DATA? <start>,<count>     -> up to 20 periods (84 MHz ticks per reference second)
  */
 #ifndef SCPI_H
 #define SCPI_H

@@ -1,0 +1,2 @@
+date,quantity,instrument,range,value,unit,dut_uid,note
+2026-12-09,VDD (3V pin to GND),Brymen BM805s,6 V DC,2.938,V,3831343834335103002E0018,"Board powered from ST-LINK USB; VREFINT-derived VDDA at the same time = 2.9230 V (-0.51 %)"

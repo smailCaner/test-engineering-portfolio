@@ -63,3 +63,11 @@ Enable: DMA2 Stream0, DMA1 Stream5, USB On The Go FS global interrupt.
 | Minimum Heap / Stack | 0x800 / 0x1000 |
 | Code Generator | ☑ Generate peripheral initialization as a pair of .c/.h files per peripheral |
 | Code Generator | ☑ Keep User Code when re-generating |
+
+## Configured in code, not in CubeMX
+| Peripheral | Pins | File |
+|---|---|---|
+| I2C1 (100 kHz, register level) | PB6 SCL, PB9 SDA | `Core/Src/clkref.c` |
+| TIM2 CH1 input capture (32-bit) + `TIM2_IRQHandler` | PA15 | `Core/Src/clkref.c` |
+
+Leave I2C1 and TIM2 **disabled** in the `.ioc`; enabling them would generate a second `TIM2_IRQHandler`.

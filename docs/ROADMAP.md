@@ -15,8 +15,8 @@ Status: ☐ todo · ◐ in progress · ☑ done
 | Code | Task | Status |
 |---|---|---|
 | P1.1 | Firmware: ADC1+DMA, DAC1+TIM6+DMA, USB CDC, SCPI parser, binary frames + CRC16 | ☑ |
-| P1.2 | `adc_acquire.m`: SCPI control, frame decode, CRC/sequence check, calibration | ◐ |
-| P1.3 | Coherent sampling plan, DAC sine generation, HSE clock accuracy vs. DS3231 SQW (TIM2 input capture) | ☐ |
+| P1.2 | `adc_acquire.m`: SCPI control, frame decode, CRC/sequence check, calibration | ☑ |
+| P1.3 | Coherent sampling plan, DAC sine generation, HSE clock accuracy vs. DS3231 SQW (TIM2 input capture) | ◐ |
 | P1.4 | `adc_dynamic_test.m`: FFT → SNR, SINAD, THD, SFDR, ENOB (loopback chain) | ☐ |
 | P1.5 | `adc_static_test.m`: noise histogram (noise-free bits), DAC ramp transfer curve, DMM-referenced gain/offset, 10-run repeatability | ☐ |
 | P1.6 | `adc_limits.json` & PASS/FAIL engine | ☐ |
